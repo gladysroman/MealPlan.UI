@@ -100,7 +100,7 @@ describe('ThisWeekPage', () => {
     await waitFor(() =>
       expect(screen.queryByLabelText('Servings')).not.toBeInTheDocument(),
     )
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument()
   })
 
   it('closes the dialog and confirms with the meal name after saving', async () => {
@@ -109,7 +109,7 @@ describe('ThisWeekPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    expect(await screen.findByRole('status')).toHaveTextContent(
+    expect(await screen.findByText(/^Saved/)).toHaveTextContent(
       'Saved “Chicken”.',
     )
     expect(screen.queryByLabelText('Servings')).not.toBeInTheDocument()
@@ -119,11 +119,11 @@ describe('ThisWeekPage', () => {
     renderPage()
     fireEvent.change(await openForm(), { target: { value: 'ing_001' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await screen.findByRole('status')
+    await screen.findByText(/^Saved/)
 
     const protein = await openForm()
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Saved/)).not.toBeInTheDocument()
     expect(protein).toHaveValue('')
   })
 })

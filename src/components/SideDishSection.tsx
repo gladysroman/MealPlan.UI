@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import {
   useFieldArray,
   useWatch,
@@ -40,6 +41,27 @@ const SideDishSection = ({
     name: section.key,
   })
   const rows = useWatch({ control, name: section.key })
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null)
+  const focusAfterRemove = useRef<number | null>(null)
+
+  useEffect(() => {
+    const target = focusAfterRemove.current
+    if (target === null) return
+    focusAfterRemove.current = null
+    const fieldset = fieldsetRef.current
+    const selects = fieldset?.querySelectorAll<HTMLSelectElement>(
+      '[data-ingredient-select]',
+    )
+    const next =
+      selects?.[target] ??
+      fieldset?.querySelector<HTMLButtonElement>('[data-add-row]')
+    next?.focus()
+  }, [fields.length])
+
+  const handleRemove = (index: number) => {
+    focusAfterRemove.current = Math.min(index, fields.length - 2)
+    remove(index)
+  }
 
   const options = ingredients.filter((item) =>
     section.categories.includes(item.category),
@@ -47,7 +69,7 @@ const SideDishSection = ({
   const sauces = ingredients.filter((item) => item.category === SAUCE_CATEGORY)
 
   return (
-    <fieldset className="space-y-3">
+    <fieldset ref={fieldsetRef} className="space-y-3">
       <legend className="mb-3 text-lg font-bold text-deep-teal">
         {section.label}
       </legend>
@@ -57,6 +79,12 @@ const SideDishSection = ({
         const ingredient = ingredientsById.get(row?.ingredientId ?? '')
         const sauce = ingredientsById.get(row?.sauceId ?? '')
         const rowLabel = `${section.label} ${index + 1}`
+        const ingredientAmountId = `${field.id}-amount`
+        const sauceAmountId = `${field.id}-sauce-amount`
+        const showIngredientAmount = servings !== null && ingredient
+        const showSauceAmount = servings !== null && sauce
+        const describedBy = (...ids: (string | undefined)[]) =>
+          ids.filter(Boolean).join(' ') || undefined
 
         return (
           <div
@@ -73,6 +101,11 @@ const SideDishSection = ({
                   {(props) => (
                     <select
                       {...props}
+                      aria-describedby={describedBy(
+                        props['aria-describedby'],
+                        showIngredientAmount ? ingredientAmountId : undefined,
+                      )}
+                      data-ingredient-select
                       {...register(`${section.key}.${index}.ingredientId`)}
                     >
                       <option value="">Choose a {section.noun}…</option>
@@ -94,9 +127,9 @@ const SideDishSection = ({
               </div>
               <button
                 type="button"
-                onClick={() => remove(index)}
+                onClick={() => handleRemove(index)}
                 aria-label={`Remove ${rowLabel}`}
-                className={OUTLINE_BUTTON_CLASSES}
+                className={`min-h-11 ${OUTLINE_BUTTON_CLASSES}`}
               >
                 Remove
               </button>
@@ -107,6 +140,10 @@ const SideDishSection = ({
                 {(props) => (
                   <select
                     {...props}
+                    aria-describedby={describedBy(
+                      props['aria-describedby'],
+                      showSauceAmount ? sauceAmountId : undefined,
+                    )}
                     {...register(`${section.key}.${index}.sauceId`)}
                   >
                     <option value="">Add a sauce (optional)</option>
@@ -123,13 +160,13 @@ const SideDishSection = ({
               </FormField>
             )}
 
-            {servings !== null && ingredient && (
-              <p className="text-sm text-taupe">
+            {showIngredientAmount && (
+              <p id={ingredientAmountId} className="text-sm text-taupe">
                 {amountLine(ingredient, servings)}
               </p>
             )}
-            {servings !== null && sauce && (
-              <p className="text-sm text-taupe">
+            {showSauceAmount && (
+              <p id={sauceAmountId} className="text-sm text-taupe">
                 {sauce.name}: {amountLine(sauce, servings)}
               </p>
             )}
@@ -148,7 +185,7 @@ const SideDishSection = ({
         }
         disabled={!canAddRow}
         data-add-row
-        className={OUTLINE_BUTTON_CLASSES}
+        className={`min-h-11 ${OUTLINE_BUTTON_CLASSES}`}
       >
         + Add {fields.length === 0 ? '' : 'another '}
         {section.noun}

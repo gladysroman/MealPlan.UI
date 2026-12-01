@@ -26,5 +26,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Lets the contrast test read the theme colours from index.css.
+    css: { include: [/index\.css/] },
   },
 })

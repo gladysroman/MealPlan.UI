@@ -379,4 +379,111 @@ describe('BuildMealForm', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancelling…' })).toBeDisabled()
   })
+  describe('accessibility', () => {
+    it('focuses the dropdown of a row that was just added', async () => {
+      setup()
+
+      fireEvent.click(
+        screen.getByRole('button', { name: '+ Add another protein' }),
+      )
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Protein 2')).toHaveFocus(),
+      )
+    })
+
+    it('moves focus to the next row after removing a row', async () => {
+      setup()
+      fireEvent.click(
+        screen.getByRole('button', { name: '+ Add another protein' }),
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Protein 1' }))
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Protein 1')).toHaveFocus(),
+      )
+    })
+
+    it('moves focus to the row above after removing the last row', async () => {
+      setup()
+      fireEvent.click(
+        screen.getByRole('button', { name: '+ Add another protein' }),
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Protein 2' }))
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Protein 1')).toHaveFocus(),
+      )
+    })
+
+    it('moves focus to the Add button after removing the only row', async () => {
+      setup()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Remove Grain 1' }))
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: '+ Add grain' }),
+        ).toHaveFocus(),
+      )
+    })
+
+    it('announces the side dish count and the summary when they change', () => {
+      setup()
+
+      expect(screen.getByText('0 of 6 side dishes')).toHaveAttribute(
+        'role',
+        'status',
+      )
+      expect(screen.getByText('Calories').closest('[role]')).toHaveAttribute(
+        'role',
+        'status',
+      )
+    })
+
+    it('reads the calculated amount when a dropdown is focused', () => {
+      setup()
+      choose('Protein 1', 'ing_001')
+      choose('Sauce for Protein 1', 'ing_024')
+
+      expect(screen.getByLabelText('Protein 1')).toHaveAccessibleDescription(
+        '150 g × 1 serving = 150 g',
+      )
+      expect(
+        screen.getByLabelText('Sauce for Protein 1'),
+      ).toHaveAccessibleDescription('BBQ Sauce: 45 g × 1 serving = 45 g')
+    })
+
+    it('keeps a row problem and the amount in the description together', async () => {
+      setup()
+      choose('Protein 1', 'ing_001')
+      fireEvent.click(
+        screen.getByRole('button', { name: '+ Add another protein' }),
+      )
+      fireEvent.change(screen.getByLabelText('Protein 2'), {
+        target: { value: 'ing_001' },
+      })
+      save()
+
+      await screen.findByText('This ingredient is already in the meal')
+
+      expect(screen.getByLabelText('Protein 2')).toHaveAccessibleDescription(
+        'This ingredient is already in the meal 150 g × 1 serving = 150 g',
+      )
+    })
+
+    it('makes the buttons at least 44 px tall', () => {
+      setup()
+
+      for (const name of [
+        'Remove Protein 1',
+        '+ Add another protein',
+        'Cancel',
+      ]) {
+        expect(screen.getByRole('button', { name })).toHaveClass('min-h-11')
+      }
+    })
+  })
 })

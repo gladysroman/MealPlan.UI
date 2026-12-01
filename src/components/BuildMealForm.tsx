@@ -160,7 +160,7 @@ const BuildMealForm = ({
       ))}
 
       <div>
-        <p className="text-sm font-bold text-deep-teal">
+        <p role="status" className="text-sm font-bold text-deep-teal">
           {choices.length} of {MAX_SIDE_DISHES} side dishes
         </p>
         {sideDishesError && (
@@ -191,28 +191,30 @@ const BuildMealForm = ({
         )}
       </FormField>
 
-      <dl className="grid grid-cols-3 gap-3 rounded-xl bg-mist p-4 text-center">
-        <div>
-          <dt className="text-sm font-bold text-deep-teal">Calories</dt>
-          <dd className="text-espresso">
-            {hasMeal && servings !== null
-              ? `${caloriesPerServing(choices, servings)} per serving`
-              : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm font-bold text-deep-teal">Prep</dt>
-          <dd className="text-espresso">
-            {hasMeal ? `${prepMinutes(chosenIngredients)} min` : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-sm font-bold text-deep-teal">Cook</dt>
-          <dd className="text-espresso">
-            {hasMeal ? `${cookMinutes(chosenIngredients)} min` : '—'}
-          </dd>
-        </div>
-      </dl>
+      <div role="status">
+        <dl className="grid grid-cols-3 gap-3 rounded-xl bg-mist p-4 text-center">
+          <div>
+            <dt className="text-sm font-bold text-deep-teal">Calories</dt>
+            <dd className="text-espresso">
+              {hasMeal && servings !== null
+                ? `${caloriesPerServing(choices, servings)} per serving`
+                : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm font-bold text-deep-teal">Prep</dt>
+            <dd className="text-espresso">
+              {hasMeal ? `${prepMinutes(chosenIngredients)} min` : '—'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm font-bold text-deep-teal">Cook</dt>
+            <dd className="text-espresso">
+              {hasMeal ? `${cookMinutes(chosenIngredients)} min` : '—'}
+            </dd>
+          </div>
+        </dl>
+      </div>
       <p className="-mt-3 text-center text-sm text-taupe">
         Calories and times are estimates.
       </p>
@@ -234,7 +236,7 @@ const BuildMealForm = ({
         type="button"
         onClick={onCancel}
         disabled={isSaving || isCancelling}
-        className={`w-full ${OUTLINE_BUTTON_CLASSES}`}
+        className={`min-h-11 w-full ${OUTLINE_BUTTON_CLASSES}`}
       >
         {isCancelling ? 'Cancelling…' : 'Cancel'}
       </button>
