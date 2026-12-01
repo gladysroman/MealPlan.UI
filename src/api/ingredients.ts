@@ -1,6 +1,5 @@
 import { ingredientsApi } from './clients'
 
-// Field names match the API's JSON.
 export type Nutrition = {
   calories: number
   carbs_g: number
@@ -13,11 +12,10 @@ export type Ingredient = {
   name: string
   category: string
   allergens: string[]
-  // Grams in one person's serving.
   default_serving_g: number
   prep_minutes: number
   cook_minutes: number
-  // One sentence on how it is cooked. "{amount}" is replaced with the amount.
+  // "{amount}" is replaced with the amount in grams.
   cooking_step: string
   nutrition_per_100g: Nutrition
   created_date: string

@@ -29,7 +29,7 @@ const writeEntries = (userId: string, entries: PendingEntry[]) => {
       localStorage.setItem(keyFor(userId), JSON.stringify(entries))
     }
   } catch {
-    // Ignored, as above.
+    return
   }
 }
 

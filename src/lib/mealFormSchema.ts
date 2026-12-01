@@ -1,14 +1,11 @@
 import { z } from 'zod'
 
-// API limits.
 const MAX_SIDE_DISHES = 6
 const MAX_NAME = 150
 const MAX_DESCRIPTION = 1000
 
 const SERVINGS_MESSAGE = 'Servings must be a whole number between 1 and 100'
 
-// One row of the form. An empty ingredientId means nothing is chosen yet.
-// sauceId is only on protein rows.
 const rowSchema = z.object({
   ingredientId: z.string(),
   sauceId: z.string().optional(),
@@ -44,7 +41,6 @@ export const mealFormSchema = z
     for (const section of SECTIONS) {
       values[section].forEach((row, index) => {
         if (row.ingredientId === '') {
-          // A sauce on its own has no dish to go with.
           if (row.sauceId) {
             context.issues.push({
               code: 'custom',

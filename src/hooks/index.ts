@@ -1,6 +1,7 @@
 export { SideDishSaveError, useCreateMeal } from './useCreateMeal'
 export type { CreateMealInput } from './useCreateMeal'
 export { useCurrentUser } from './useCurrentUser'
+export { useFocusAfterRemove } from './useFocusAfterRemove'
 export { useIngredients } from './useIngredients'
 export { useLeftoverCleanup } from './useLeftoverCleanup'
 export { useLogin } from './useLogin'

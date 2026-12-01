@@ -75,7 +75,6 @@ const BuildMealForm = ({
     [ingredients],
   )
 
-  // Every field has a default, so every field is always there.
   const values = useWatch({ control }) as MealFormValues
   const servings = isValidServings(values.servings) ? values.servings : null
 
@@ -103,7 +102,6 @@ const BuildMealForm = ({
   )
   const hasMeal = choices.length > 0
 
-  // Not a field, so it is not in the form's typed errors.
   const sideDishesError = (errors as { sideDishes?: { message?: string } })
     .sideDishes?.message
 
@@ -154,7 +152,7 @@ const BuildMealForm = ({
           ingredients={ingredients}
           ingredientsById={ingredientsById}
           servings={servings}
-          pickedIds={pickedIds}
+          pickedIngredientIds={pickedIds}
           canAddRow={rowCount < MAX_SIDE_DISHES}
         />
       ))}

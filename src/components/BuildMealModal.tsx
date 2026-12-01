@@ -17,13 +17,53 @@ import FormCard from './shared/FormCard'
 import { ERROR_BOX_CLASSES } from './shared/formStyles'
 import Modal from './shared/Modal'
 
-const saveErrorMessage = (error: unknown): string =>
+const UNREMOVED_SIDE_DISHES_NOTICE =
+  'Some unsaved side dishes could not be removed. They will be removed the next time you open the app. Press Cancel again to close.'
+
+const getSaveErrorMessage = (error: unknown): string =>
   error instanceof SideDishSaveError
     ? `Could not save "${error.sideDishName}". ${getErrorMessage(error.cause)}`
     : getErrorMessage(error)
 
-const LEFTOVER_NOTICE =
-  'Some unsaved side dishes could not be removed. They will be removed the next time you open the app. Press Cancel again to close.'
+type IngredientsNotReadyProps = {
+  titleId: string
+  failedToLoad: boolean
+  onRetry: () => void
+  onCancel: () => void
+}
+
+const IngredientsNotReady = ({
+  titleId,
+  failedToLoad,
+  onRetry,
+  onCancel,
+}: IngredientsNotReadyProps) => (
+  <FormCard title="Build Your Meal" titleId={titleId}>
+    {failedToLoad ? (
+      <>
+        <p role="alert" className={ERROR_BOX_CLASSES}>
+          Could not load the ingredients. Please try again.
+        </p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className={`w-full ${PRIMARY_BUTTON_CLASSES}`}
+        >
+          Try again
+        </button>
+      </>
+    ) : (
+      <p className="text-center text-espresso">Loading ingredients…</p>
+    )}
+    <button
+      type="button"
+      onClick={onCancel}
+      className={`w-full ${OUTLINE_BUTTON_CLASSES}`}
+    >
+      Cancel
+    </button>
+  </FormCard>
+)
 
 type BuildMealModalProps = {
   open: boolean
@@ -39,82 +79,73 @@ const BuildMealModal = ({
   onSaved,
 }: BuildMealModalProps) => {
   const titleId = useId()
-  const { data: ingredients, isPending, isError, refetch } = useIngredients()
   const {
-    mutate,
+    data: ingredients,
+    isError: ingredientsFailedToLoad,
+    refetch: reloadIngredients,
+  } = useIngredients()
+  const {
+    mutate: saveMeal,
     isPending: isSaving,
-    error,
-    reset,
-    discardCreated,
+    error: saveError,
+    reset: resetSave,
+    discardCreated: deleteUnsavedSideDishes,
   } = useCreateMeal(userId)
-  const [notice, setNotice] = useState<string>()
+  const [unremovedNotice, setUnremovedNotice] = useState<string>()
   const [isCancelling, setIsCancelling] = useState(false)
 
   useLeftoverCleanup(userId, open)
 
-  const handleSubmit = (input: CreateMealInput) => {
-    setNotice(undefined)
-    mutate(input, {
+  const formMessage =
+    unremovedNotice ?? (saveError ? getSaveErrorMessage(saveError) : undefined)
+
+  const handleSave = (input: CreateMealInput) => {
+    setUnremovedNotice(undefined)
+    saveMeal(input, {
       onSuccess: (meal) => {
-        reset()
+        resetSave()
         onSaved(meal)
       },
     })
   }
 
-  const handleCancel = async () => {
+  const cancelAndClose = async () => {
     if (isSaving || isCancelling) return
+
     setIsCancelling(true)
-    const failed = await discardCreated()
+    const failedDeletes = await deleteUnsavedSideDishes()
     setIsCancelling(false)
-    if (failed > 0) {
-      setNotice(LEFTOVER_NOTICE)
+
+    if (failedDeletes > 0) {
+      setUnremovedNotice(UNREMOVED_SIDE_DISHES_NOTICE)
       return
     }
-    setNotice(undefined)
-    reset()
+    setUnremovedNotice(undefined)
+    resetSave()
     onClose()
   }
 
+  const handleCancel = () => void cancelAndClose()
+
   return (
-    <Modal open={open} onClose={() => void handleCancel()} labelledBy={titleId}>
+    <Modal open={open} onClose={handleCancel} labelledBy={titleId}>
       {ingredients ? (
         <BuildMealForm
           ingredients={ingredients}
           titleId={titleId}
-          onSubmit={handleSubmit}
-          onCancel={() => void handleCancel()}
+          onSubmit={handleSave}
+          onCancel={handleCancel}
           isSaving={isSaving}
           isCancelling={isCancelling}
-          error={notice ?? (error ? saveErrorMessage(error) : undefined)}
+          error={formMessage}
         />
       ) : (
-        <FormCard title="Build Your Meal" titleId={titleId}>
-          {isPending && (
-            <p className="text-center text-espresso">Loading ingredients…</p>
-          )}
-          {isError && (
-            <>
-              <p role="alert" className={ERROR_BOX_CLASSES}>
-                Could not load the ingredients. Please try again.
-              </p>
-              <button
-                type="button"
-                onClick={() => void refetch()}
-                className={`w-full ${PRIMARY_BUTTON_CLASSES}`}
-              >
-                Try again
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            className={`w-full ${OUTLINE_BUTTON_CLASSES}`}
-          >
-            Cancel
-          </button>
-        </FormCard>
+        <IngredientsNotReady
+          titleId={titleId}
+          failedToLoad={ingredientsFailedToLoad}
+          onRetry={() => void reloadIngredients()}
+          onCancel={onClose}
+        />
       )}
     </Modal>
   )

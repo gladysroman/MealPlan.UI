@@ -3,7 +3,6 @@ import { ApiError } from './apiClient'
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null
 
-// Field names as the API reports them, in words a person would use.
 const FIELD_LABELS: Record<string, string> = {
   meal_name: 'Meal name',
   meal_description: 'Description',
@@ -28,7 +27,6 @@ const validationMessages = (body: Record<string, unknown>): string[] => {
 const hasItems = (value: unknown): boolean =>
   Array.isArray(value) && value.length > 0
 
-// Turns any error from the API into a message that can be shown on screen.
 export const getErrorMessage = (error: unknown): string => {
   if (!(error instanceof ApiError)) {
     return 'Could not reach the server. Check your connection and try again.'

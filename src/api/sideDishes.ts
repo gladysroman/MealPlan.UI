@@ -1,6 +1,5 @@
 import { mealPlanApi } from './clients'
 
-// Field names match the API's JSON.
 export type SideDishIngredient = {
   ingredient_id: string
   ingredient_name: string

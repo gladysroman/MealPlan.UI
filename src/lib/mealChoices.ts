@@ -10,17 +10,13 @@ import {
 } from './mealCalculations'
 import type { MealFormValues } from './mealFormSchema'
 
-// The three groups of rows in the form.
 export type SectionKey = 'protein' | 'produce' | 'grain'
 
 export const SECTIONS: {
   key: SectionKey
   label: string
-  // What to call one ingredient of this section, for dropdown text.
   noun: string
-  // Ingredient categories shown in the section's dropdown.
   categories: string[]
-  // Only protein rows have a sauce.
   hasSauce: boolean
 }[] = [
   {
@@ -46,11 +42,10 @@ export const SECTIONS: {
   },
 ]
 
+export type Section = (typeof SECTIONS)[number]
+
 export const SAUCE_CATEGORY = 'sauce'
 
-// The rows that have an ingredient chosen, as side dishes, in the order they
-// appear in the form. Empty rows are left out, and so are ids that match no
-// ingredient.
 export const choicesFromValues = (
   values: Pick<MealFormValues, SectionKey>,
   ingredientsById: Map<string, Ingredient>,
@@ -64,9 +59,6 @@ export const choicesFromValues = (
     }),
   )
 
-// Everything the save needs, worked out from what was entered. A blank meal
-// name becomes the suggested name, and the generated prep and cook times are
-// included.
 export const buildCreateMealInput = (
   values: MealFormValues,
   ingredientsById: Map<string, Ingredient>,

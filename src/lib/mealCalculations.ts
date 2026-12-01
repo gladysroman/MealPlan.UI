@@ -1,14 +1,11 @@
 import type { Ingredient, Nutrition } from '../api/ingredients'
 import type { CreateSideDishRequest } from '../api/sideDishes'
 
-// One row of the form: the ingredient picked, and the sauce picked with it
-// (protein rows only). A row becomes one side dish.
 export type SideDishChoice = {
   ingredient: Ingredient
   sauce?: Ingredient
 }
 
-// API limits on names.
 const MAX_SIDE_DISH_NAME = 100
 const MAX_MEAL_NAME = 150
 
@@ -17,17 +14,14 @@ const roundToOneDecimal = (value: number): number => Math.round(value * 10) / 10
 const choiceIngredients = ({ ingredient, sauce }: SideDishChoice) =>
   sauce ? [ingredient, sauce] : [ingredient]
 
-// Grams of an ingredient for the whole meal.
 export const amountG = (ingredient: Ingredient, servings: number): number =>
   ingredient.default_serving_g * servings
 
-// For example "150 g × 3 servings = 450 g".
 export const amountLine = (ingredient: Ingredient, servings: number): string =>
   `${ingredient.default_serving_g} g × ${servings} ${
     servings === 1 ? 'serving' : 'servings'
   } = ${amountG(ingredient, servings)} g`
 
-// Calories are a whole number and the rest have one decimal.
 export const nutritionFor = (
   ingredient: Ingredient,
   grams: number,
@@ -51,7 +45,6 @@ export const sideDishName = (
     MAX_SIDE_DISH_NAME,
   )
 
-// "A", "A & B" or "A, B & C". It shows as the placeholder of the meal name.
 export const suggestedMealName = (names: string[]): string => {
   const text =
     names.length <= 2
@@ -63,11 +56,9 @@ export const suggestedMealName = (names: string[]): string => {
 export const prepMinutes = (ingredients: Ingredient[]): number =>
   ingredients.reduce((total, item) => total + item.prep_minutes, 0)
 
-// The side dishes cook at the same time, so the longest one decides.
 export const cookMinutes = (ingredients: Ingredient[]): number =>
   Math.max(0, ...ingredients.map((item) => item.cook_minutes))
 
-// Each cooking step with its {amount} filled in, the sauce's step last.
 export const recipeFor = (choice: SideDishChoice, servings: number): string =>
   choiceIngredients(choice)
     .map((item) =>
@@ -75,7 +66,6 @@ export const recipeFor = (choice: SideDishChoice, servings: number): string =>
     )
     .join(' ')
 
-// The side dish the API saves for one row.
 export const buildSideDishRequest = (
   choice: SideDishChoice,
   servings: number,
@@ -96,7 +86,6 @@ export const buildSideDishRequest = (
   }),
 })
 
-// Whole-number calories in one serving of the meal.
 export const caloriesPerServing = (
   choices: SideDishChoice[],
   servings: number,

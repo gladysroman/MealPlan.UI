@@ -45,8 +45,6 @@ const isSideDishIdsError = (error: unknown): boolean =>
 export const useCreateMeal = (userId: string) => {
   const created = useRef<(CreatedSideDish | undefined)[]>([])
 
-  // Never deletes a side dish that is in a meal: a save that looked failed
-  // may have worked.
   const deleteAll = async (ids: string[]): Promise<number> => {
     try {
       return await deleteUnlessInMeal(userId, ids)
@@ -90,7 +88,6 @@ export const useCreateMeal = (userId: string) => {
       try {
         saved = await createMeal({ ...meal, side_dish_ids: ids })
       } catch (error) {
-        // The API won't take these side dishes, so reusing them could never work.
         if (isSideDishIdsError(error)) created.current = []
         throw error
       }
