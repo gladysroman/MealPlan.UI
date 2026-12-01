@@ -52,6 +52,8 @@ const stubApi = ({ user = null, login, logout, profile }: ApiStub = {}) => {
         })
       )
     }
+    // The This Week tab loads the ingredient list for its dialog.
+    if (url.endsWith('/ingredients')) return json([])
     return json(current)
   })
   vi.stubGlobal('fetch', fetchMock)

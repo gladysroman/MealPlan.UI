@@ -15,6 +15,8 @@ Status: **Draft** · Decided up front so tooling doesn't have to change mid-proj
 | Client UI state      | React state first; Zustand only if needed           | Redux Toolkit, Jotai              |
 | Routing              | React Router                                        | TanStack Router                   |
 | Styling              | Tailwind CSS                                        | Plain CSS, MUI, shadcn/ui         |
+| Forms and validation | React Hook Form + Zod                               | Formik, hand-written checks       |
+| Dialogs              | Native `<dialog>` element                           | A modal library                   |
 | Testing              | Vitest + React Testing Library                      | Jest                              |
 | API types            | Generated from the API's OpenAPI spec               | Hand-written types                |
 | Repo layout          | Separate repo (`MealPlan.UI`), independent pipeline | `web/` folder inside the API repo |
@@ -52,6 +54,16 @@ Two separate problems, two tools:
 ### Styling
 
 Tailwind CSS: utility classes, no separate stylesheet to manage, and works well with component-based code.
+
+### Forms and validation
+
+- **Zod** describes the rules once ("1 to 100 servings", "at most 6 side dishes") with friendly messages, and gives the TypeScript types for the form's values. The rules are plain code, so they are tested on their own (`src/lib/mealFormSchema.test.ts`).
+- **React Hook Form** keeps track of the fields and lists of rows, and runs the Zod rules on submit. It focuses the first field with a problem. `@hookform/resolvers` connects the two.
+- Forms switch off the browser's own checks (`noValidate`) so every message comes from Zod and looks the same. The sign-in form still uses the browser's checks.
+
+### Dialogs
+
+A native `<dialog>` opened with `showModal()` gives focus trapping, the Esc key, and a backdrop with no library. `Modal` (in `src/components/shared`) wraps it and puts focus back on the button that opened it.
 
 ### Testing
 
