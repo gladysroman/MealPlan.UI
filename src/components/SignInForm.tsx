@@ -1,15 +1,13 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/apiClient'
 import { useLogin } from '../hooks'
 import {
   OUTLINE_BUTTON_CLASSES,
   PRIMARY_BUTTON_CLASSES,
 } from './shared/buttonStyles'
-
-const LABEL_CLASSES = 'block text-sm font-bold text-deep-teal'
-
-const INPUT_CLASSES =
-  'w-full rounded-xl border border-pebble bg-cream px-4 py-2.5 text-espresso transition-colors hover:border-lagoon focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-apricot-5'
+import FormCard from './shared/FormCard'
+import FormField from './shared/FormField'
+import { ERROR_BOX_CLASSES } from './shared/formStyles'
 
 const errorMessage = (error: unknown) =>
   error instanceof ApiError && error.status === 401
@@ -23,9 +21,6 @@ type SignInFormProps = {
 }
 
 const SignInForm = ({ onCancel }: SignInFormProps) => {
-  // Several tabs can each have a form mounted at once, so ids must be per-form.
-  const emailId = useId()
-  const passwordId = useId()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { mutate, isPending, error } = useLogin()
@@ -40,73 +35,57 @@ const SignInForm = ({ onCancel }: SignInFormProps) => {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border border-pebble bg-white shadow-sm"
-    >
-      <div className="bg-ocean px-6 py-4 text-center">
-        <h1 className="text-xl font-bold text-cream">Sign In</h1>
-      </div>
-
-      <div className="space-y-5 p-6">
-        <div className="space-y-2">
-          <label htmlFor={emailId} className={LABEL_CLASSES}>
-            Email
-          </label>
+    <FormCard title="Sign In" onSubmit={handleSubmit}>
+      <FormField label="Email">
+        {(props) => (
           <input
-            id={emailId}
+            {...props}
             type="email"
             autoComplete="email"
             autoFocus
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className={INPUT_CLASSES}
           />
-        </div>
+        )}
+      </FormField>
 
-        <div className="space-y-2">
-          <label htmlFor={passwordId} className={LABEL_CLASSES}>
-            Password
-          </label>
+      <FormField label="Password">
+        {(props) => (
           <input
-            id={passwordId}
+            {...props}
             type="password"
             autoComplete="current-password"
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className={INPUT_CLASSES}
           />
-        </div>
-
-        {error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-apricot-4 bg-apricot-1 px-4 py-3 text-center text-sm font-bold text-apricot-9"
-          >
-            {errorMessage(error)}
-          </p>
         )}
+      </FormField>
 
-        <button
-          type="submit"
-          disabled={isPending}
-          className={`w-full ${PRIMARY_BUTTON_CLASSES}`}
-        >
-          {isPending ? 'Signing in…' : 'Sign In'}
-        </button>
+      {error && (
+        <p role="alert" className={ERROR_BOX_CLASSES}>
+          {errorMessage(error)}
+        </p>
+      )}
 
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isPending}
-          className={`w-full ${OUTLINE_BUTTON_CLASSES}`}
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
+      <button
+        type="submit"
+        disabled={isPending}
+        className={`w-full ${PRIMARY_BUTTON_CLASSES}`}
+      >
+        {isPending ? 'Signing in…' : 'Sign In'}
+      </button>
+
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={isPending}
+        className={`w-full ${OUTLINE_BUTTON_CLASSES}`}
+      >
+        Cancel
+      </button>
+    </FormCard>
   )
 }
 

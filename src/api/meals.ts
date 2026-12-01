@@ -1,0 +1,47 @@
+import { mealPlanApi } from './clients'
+
+export type CreateMealRequest = {
+  meal_name?: string
+  meal_description?: string
+  side_dish_ids: string[]
+  // The API uses 0 when these are left out.
+  prep_time_minutes?: number
+  cook_time_minutes?: number
+  servings?: number
+}
+
+export type Meal = {
+  meal_id: string
+  user_id: string
+  meal_name: string
+  meal_description: string
+  side_dish_ids: string[]
+  prep_time_minutes: number
+  cook_time_minutes: number
+  servings: number
+  liked_amount: number
+  created_date: string
+  updated_date: string
+}
+
+export const createMeal = (request: CreateMealRequest): Promise<Meal> =>
+  mealPlanApi.post<Meal>('/meals', request)
+
+export type MealPlan = {
+  meal_id: string
+  meal_name: string
+  meal_description: string
+  prep_time_minutes: number
+  cook_time_minutes: number
+  servings: number
+  side_dishes: { side_dish_id: string; side_dish_name: string }[]
+}
+
+export const getUserMeals = (
+  userId: string,
+  signal?: AbortSignal,
+): Promise<MealPlan[]> =>
+  mealPlanApi.get<MealPlan[]>(
+    `/users/${encodeURIComponent(userId)}/meals`,
+    signal,
+  )
