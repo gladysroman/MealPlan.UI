@@ -1,13 +1,16 @@
 import { useState, type ComponentType } from 'react'
-import { useCurrentUser } from '../hooks'
+import { useNavigate, useParams } from 'react-router'
+import { useCurrentUser, useMeal } from '../hooks'
 import ExplorePage from '../pages/ExplorePage'
 import HomePage from '../pages/HomePage'
 import ProfilePage from '../pages/ProfilePage'
 import SettingsPage from '../pages/SettingsPage'
 import ThisWeekPage from '../pages/ThisWeekPage'
+import MealView from './MealView'
 import TabBar from './TabBar'
 import {
   defaultTabId,
+  mealLinkTabId,
   panelElementId,
   tabElementId,
   visibleTabs,
@@ -26,15 +29,22 @@ const PAGES: Record<TabId, ComponentType> = {
 type TabbedAppProps = {
   tabs: readonly TabDefinition[]
   initialTab: TabId
+  mealId: string | undefined
 }
 
-const TabbedApp = ({ tabs, initialTab }: TabbedAppProps) => {
+const TabbedApp = ({ tabs, initialTab, mealId }: TabbedAppProps) => {
   const [activeTab, setActiveTab] = useState<TabId>(initialTab)
+  const navigate = useNavigate()
+
+  const changeTab = (tab: TabId) => {
+    if (mealId) navigate('/')
+    setActiveTab(tab)
+  }
 
   return (
     <div className="min-h-screen bg-cream text-espresso">
       <header className="mx-auto max-w-5xl px-4 pt-4">
-        <TabBar tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+        <TabBar tabs={tabs} activeTab={activeTab} onTabChange={changeTab} />
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
         {/* Visible panels stay mounted so page state survives tab switches. */}
@@ -49,7 +59,11 @@ const TabbedApp = ({ tabs, initialTab }: TabbedAppProps) => {
               hidden={id !== activeTab}
               tabIndex={0}
             >
-              <Page />
+              {id === activeTab && mealId ? (
+                <MealView mealId={mealId} />
+              ) : (
+                <Page />
+              )}
             </div>
           )
         })}
@@ -60,8 +74,15 @@ const TabbedApp = ({ tabs, initialTab }: TabbedAppProps) => {
 
 const AppShell = () => {
   const { data: user, isPending } = useCurrentUser()
+  const { mealId } = useParams()
+  const [firstMealId] = useState(mealId)
+  const firstMeal = useMeal(firstMealId)
 
-  if (isPending) {
+  const [hasStarted, setHasStarted] = useState(false)
+  const isStarting = isPending || firstMeal.isLoading
+  if (!isStarting && !hasStarted) setHasStarted(true)
+
+  if (isStarting && !hasStarted) {
     return (
       <div
         role="status"
@@ -74,14 +95,22 @@ const AppShell = () => {
 
   // If the sign-in check fails (for example the API is down), show the signed-out view.
   const signedIn = Boolean(user)
+  const ownsFirstMeal = Boolean(
+    user && firstMeal.data?.user_id === user.user_id,
+  )
 
   // The key remounts the tabs when sign-in state changes, so the new state
-  // starts on its own default tab.
+  // starts on its own default tab, or on the tab the first meal link needs.
   return (
     <TabbedApp
       key={signedIn ? 'signed-in' : 'signed-out'}
       tabs={visibleTabs(signedIn)}
-      initialTab={defaultTabId(signedIn)}
+      initialTab={
+        firstMealId === undefined
+          ? defaultTabId(signedIn)
+          : mealLinkTabId(signedIn, ownsFirstMeal)
+      }
+      mealId={mealId}
     />
   )
 }

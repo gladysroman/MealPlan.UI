@@ -29,5 +29,8 @@ export const visibleTabs = (signedIn: boolean): readonly TabDefinition[] =>
 export const defaultTabId = (signedIn: boolean): TabId =>
   signedIn ? SIGNED_IN_DEFAULT_TAB_ID : HOME_TAB_ID
 
+export const mealLinkTabId = (signedIn: boolean, ownsMeal: boolean): TabId =>
+  signedIn && ownsMeal ? 'this-week' : 'explore'
+
 export const tabElementId = (id: TabId) => `tab-${id}`
 export const panelElementId = (id: TabId) => `panel-${id}`

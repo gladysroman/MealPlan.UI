@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { ApiError } from '../api/apiClient'
 import { createMeal } from '../api/meals'
@@ -7,6 +7,7 @@ import { createSideDish } from '../api/sideDishes'
 import type { CreateSideDishRequest } from '../api/sideDishes'
 import { deleteUnlessInMeal } from '../lib/leftoverSideDishes'
 import { addPendingId, removePendingId } from '../lib/pendingSideDishes'
+import { userMealsQueryKey } from './useUserMeals'
 
 export type CreateMealInput = {
   sideDishes: CreateSideDishRequest[]
@@ -43,6 +44,7 @@ const isSideDishIdsError = (error: unknown): boolean =>
       hasItems(error.body, 'side_dish_ids_in_other_meals')))
 
 export const useCreateMeal = (userId: string) => {
+  const queryClient = useQueryClient()
   const created = useRef<(CreatedSideDish | undefined)[]>([])
 
   const deleteAll = async (ids: string[]): Promise<number> => {
@@ -95,6 +97,8 @@ export const useCreateMeal = (userId: string) => {
       created.current = []
       return saved
     },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: userMealsQueryKey(userId) }),
   })
 
   const discardCreated = async (): Promise<number> => {

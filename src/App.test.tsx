@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, RouterProvider, createMemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 import type { CurrentUser } from './api/auth'
@@ -20,6 +20,8 @@ type ApiStub = {
   login?: Responder
   logout?: Responder
   profile?: Responder
+  meal?: Responder
+  meals?: Responder
 }
 
 const json = (body: unknown, status = 200) =>
@@ -28,7 +30,14 @@ const json = (body: unknown, status = 200) =>
 // A stand-in for the MealPlan API that remembers who is signed in: a successful
 // login signs Jordan in and a successful logout signs everyone out. Calls that
 // need a signed-in user answer 401 when nobody is.
-const stubApi = ({ user = null, login, logout, profile }: ApiStub = {}) => {
+const stubApi = ({
+  user = null,
+  login,
+  logout,
+  profile,
+  meal,
+  meals,
+}: ApiStub = {}) => {
   let current = user
   const fetchMock = vi.fn().mockImplementation(async (url: string) => {
     if (url.endsWith('/auth/login')) {
@@ -41,6 +50,9 @@ const stubApi = ({ user = null, login, logout, profile }: ApiStub = {}) => {
       if (response.ok) current = null
       return response
     }
+    if (/\/meals\/[^/]+$/.test(url)) {
+      return meal?.() ?? new Response(null, { status: 204 })
+    }
     if (!current) return new Response(null, { status: 401 })
     if (url.endsWith('/profile')) {
       return (
@@ -52,7 +64,7 @@ const stubApi = ({ user = null, login, logout, profile }: ApiStub = {}) => {
         })
       )
     }
-    // The This Week tab loads the ingredient list for its dialog.
+    if (url.endsWith('/meals')) return meals?.() ?? json([])
     if (url.endsWith('/ingredients')) return json([])
     return json(current)
   })
@@ -464,4 +476,172 @@ test('the Sign Out button is disabled while signing out', async () => {
   expect(
     await screen.findByRole('button', { name: 'Signing out…' }),
   ).toBeDisabled()
+})
+
+const mealBody = (userId: string) => ({
+  meal_id: 'meal_1',
+  user_id: userId,
+  meal_name: 'Salmon & Rice',
+  meal_description: '',
+  prep_time_minutes: 15,
+  cook_time_minutes: 30,
+  servings: 2,
+  nutrition_per_serving: {
+    calories: 610,
+    carbs_g: 52,
+    protein_g: 38,
+    fat_g: 24,
+  },
+  allergens: [],
+  side_dishes: [],
+})
+
+const mealOwnedBy = (userId: string) => () => json(mealBody(userId))
+
+const mealHeading = () =>
+  screen.findByRole('heading', { level: 2, name: 'Salmon & Rice' })
+
+test('a meal link, signed out: opens the Explore tab and shows the meal', async () => {
+  stubApi({ user: null, meal: mealOwnedBy('usr_002') })
+  renderAt('/meals/meal_1')
+
+  await mealHeading()
+
+  expect(tab('Explore')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a meal link, signed in as its owner: opens This Week and shows the meal', async () => {
+  stubApi({ user: jordan, meal: mealOwnedBy(jordan.user_id) })
+  renderAt('/meals/meal_1')
+
+  await mealHeading()
+
+  expect(tab('This Week')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a meal link, signed in but not the owner: opens Explore and shows the meal', async () => {
+  stubApi({ user: jordan, meal: mealOwnedBy('usr_002') })
+  renderAt('/meals/meal_1')
+
+  await mealHeading()
+
+  expect(tab('Explore')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a meal link for a meal that does not exist: opens Explore with a message', async () => {
+  stubApi({ user: jordan })
+  renderAt('/meals/meal_nope')
+
+  expect(await screen.findByText('Meal not found.')).toBeInTheDocument()
+  expect(tab('Explore')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('Back from a meal returns to the tab it opened on', async () => {
+  stubApi({ user: jordan, meal: mealOwnedBy(jordan.user_id) })
+  renderAt('/meals/meal_1')
+  await mealHeading()
+
+  fireEvent.click(screen.getByRole('button', { name: /back/i }))
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'This Week' }),
+  ).toBeInTheDocument()
+  expect(tab('This Week')).toHaveAttribute('aria-selected', 'true')
+  expect(
+    screen.queryByRole('heading', { name: 'Salmon & Rice' }),
+  ).not.toBeInTheDocument()
+})
+
+test('clicking another tab while a meal is open leaves the meal', async () => {
+  stubApi({ user: jordan, meal: mealOwnedBy(jordan.user_id) })
+  renderAt('/meals/meal_1')
+  await mealHeading()
+
+  fireEvent.click(tab('Explore'))
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Explore' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole('heading', { name: 'Salmon & Rice' }),
+  ).not.toBeInTheDocument()
+})
+
+test('Back from a meal keeps the tab, even when the link opened Explore', async () => {
+  stubApi({ user: jordan, meal: mealOwnedBy('usr_002') })
+  renderAt('/meals/meal_1')
+  await mealHeading()
+
+  fireEvent.click(screen.getByRole('button', { name: /back/i }))
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Explore' }),
+  ).toBeInTheDocument()
+  expect(tab('Explore')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a tile on This Week opens its meal, and Back puts focus on that tile', async () => {
+  stubApi({
+    user: jordan,
+    meal: mealOwnedBy(jordan.user_id),
+    meals: () => json([mealBody(jordan.user_id)]),
+  })
+  renderAt('/')
+
+  fireEvent.click(await screen.findByRole('button', { name: /Salmon & Rice/ }))
+  await mealHeading()
+  expect(tab('This Week')).toHaveAttribute('aria-selected', 'true')
+
+  fireEvent.click(screen.getByRole('button', { name: /back/i }))
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'This Week' }),
+  ).toBeInTheDocument()
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Salmon & Rice/ })).toHaveFocus(),
+  )
+})
+
+test('the browser Back button leaves a meal and returns to the list', async () => {
+  stubApi({
+    user: jordan,
+    meal: mealOwnedBy(jordan.user_id),
+    meals: () => json([mealBody(jordan.user_id)]),
+  })
+  const router = createMemoryRouter([{ path: '*', element: <App /> }], {
+    initialEntries: ['/', '/meals/meal_1'],
+    initialIndex: 1,
+  })
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  )
+  await mealHeading()
+
+  await act(() => router.navigate(-1))
+
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'This Week' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.queryByRole('heading', { name: 'Salmon & Rice' }),
+  ).not.toBeInTheDocument()
+})
+
+test('a meal link whose meal cannot be loaded opens Explore with an error', async () => {
+  stubApi({
+    user: jordan,
+    meal: () => new Response(null, { status: 500 }),
+  })
+  renderAt('/meals/meal_1')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'The server had a problem. Please try again in a moment.',
+  )
+  expect(tab('Explore')).toHaveAttribute('aria-selected', 'true')
 })

@@ -1,4 +1,6 @@
 import { mealPlanApi } from './clients'
+import type { Nutrition } from './ingredients'
+import type { SideDishIngredient } from './sideDishes'
 
 export type CreateMealRequest = {
   meal_name?: string
@@ -27,15 +29,36 @@ export type Meal = {
 export const createMeal = (request: CreateMealRequest): Promise<Meal> =>
   mealPlanApi.post<Meal>('/meals', request)
 
+export type MealPlanSideDish = {
+  side_dish_id: string
+  side_dish_name: string
+  side_dish_description: string
+  cooking_recipe: string
+  allergens: string[]
+  ingredients: SideDishIngredient[]
+}
+
 export type MealPlan = {
   meal_id: string
+  user_id: string
   meal_name: string
   meal_description: string
   prep_time_minutes: number
   cook_time_minutes: number
   servings: number
-  side_dishes: { side_dish_id: string; side_dish_name: string }[]
+  nutrition_per_serving: Nutrition
+  allergens: string[]
+  side_dishes: MealPlanSideDish[]
 }
+
+export const getMeal = async (
+  mealId: string,
+  signal?: AbortSignal,
+): Promise<MealPlan | null> =>
+  (await mealPlanApi.get<MealPlan | undefined>(
+    `/meals/${encodeURIComponent(mealId)}`,
+    signal,
+  )) ?? null
 
 export const getUserMeals = (
   userId: string,
