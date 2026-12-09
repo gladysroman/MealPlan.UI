@@ -6,13 +6,13 @@ import {
   panelElementId,
   tabElementId,
   type TabDefinition,
-  type TabId,
+  type TabName,
 } from './tabs'
 
 type TabBarProps = {
   tabs: readonly TabDefinition[]
-  activeTab: TabId
-  onTabChange: (tab: TabId) => void
+  activeTab: TabName
+  onTabChange: (tab: TabName) => void
 }
 
 const nextTabIndex = (

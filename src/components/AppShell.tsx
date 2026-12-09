@@ -15,10 +15,10 @@ import {
   tabElementId,
   visibleTabs,
   type TabDefinition,
-  type TabId,
+  type TabName,
 } from './tabs'
 
-const PAGES: Record<TabId, ComponentType> = {
+const PAGES: Record<TabName, ComponentType> = {
   home: HomePage,
   'this-week': ThisWeekPage,
   explore: ExplorePage,
@@ -28,15 +28,15 @@ const PAGES: Record<TabId, ComponentType> = {
 
 type TabbedAppProps = {
   tabs: readonly TabDefinition[]
-  initialTab: TabId
+  initialTab: TabName
   mealId: string | undefined
 }
 
 const TabbedApp = ({ tabs, initialTab, mealId }: TabbedAppProps) => {
-  const [activeTab, setActiveTab] = useState<TabId>(initialTab)
+  const [activeTab, setActiveTab] = useState<TabName>(initialTab)
   const navigate = useNavigate()
 
-  const changeTab = (tab: TabId) => {
+  const changeTab = (tab: TabName) => {
     if (mealId) navigate('/')
     setActiveTab(tab)
   }
@@ -73,16 +73,17 @@ const TabbedApp = ({ tabs, initialTab, mealId }: TabbedAppProps) => {
 }
 
 const AppShell = () => {
-  const { data: user, isPending } = useCurrentUser()
+  const { data: user, isPending: isCheckingSignIn } = useCurrentUser()
   const { mealId } = useParams()
-  const [firstMealId] = useState(mealId)
-  const firstMeal = useMeal(firstMealId)
+  const [linkedMealId] = useState(mealId)
+  const linkedMeal = useMeal(linkedMealId)
 
-  const [hasStarted, setHasStarted] = useState(false)
-  const isStarting = isPending || firstMeal.isLoading
-  if (!isStarting && !hasStarted) setHasStarted(true)
+  const [hasChosenStartingTab, setHasChosenStartingTab] = useState(false)
+  const isFindingStartingTab = isCheckingSignIn || linkedMeal.isLoading
+  if (!isFindingStartingTab && !hasChosenStartingTab)
+    setHasChosenStartingTab(true)
 
-  if (isStarting && !hasStarted) {
+  if (isFindingStartingTab && !hasChosenStartingTab) {
     return (
       <div
         role="status"
@@ -95,20 +96,20 @@ const AppShell = () => {
 
   // If the sign-in check fails (for example the API is down), show the signed-out view.
   const signedIn = Boolean(user)
-  const ownsFirstMeal = Boolean(
-    user && firstMeal.data?.user_id === user.user_id,
+  const ownsLinkedMeal = Boolean(
+    user && linkedMeal.data?.user_id === user.user_id,
   )
 
   // The key remounts the tabs when sign-in state changes, so the new state
-  // starts on its own default tab, or on the tab the first meal link needs.
+  // starts on its own default tab, or on the tab the linked meal needs.
   return (
     <TabbedApp
       key={signedIn ? 'signed-in' : 'signed-out'}
       tabs={visibleTabs(signedIn)}
       initialTab={
-        firstMealId === undefined
+        linkedMealId === undefined
           ? defaultTabId(signedIn)
-          : mealLinkTabId(signedIn, ownsFirstMeal)
+          : mealLinkTabId(signedIn, ownsLinkedMeal)
       }
       mealId={mealId}
     />
