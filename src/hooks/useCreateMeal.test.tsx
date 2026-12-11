@@ -8,6 +8,7 @@ import { createSideDish, deleteSideDish } from '../api/sideDishes'
 import type { CreateSideDishRequest } from '../api/sideDishes'
 import { readPendingIds } from '../lib/pendingSideDishes'
 import { SideDishSaveError, useCreateMeal } from './useCreateMeal'
+import { userMealsQueryKey } from './useUserMeals'
 
 vi.mock('../api/sideDishes')
 vi.mock('../api/meals')
@@ -61,6 +62,49 @@ describe('useCreateMeal', () => {
       ...meal,
       side_dish_ids: ['sd_1', 'sd_2'],
     })
+  })
+
+  it('refreshes the list of meals after the meal is saved', async () => {
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const sharedWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useCreateMeal(USER), {
+      wrapper: sharedWrapper,
+    })
+
+    await act(() =>
+      result.current.mutateAsync({ sideDishes: [sideDish('Chicken')], meal }),
+    )
+
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: userMealsQueryKey(USER),
+    })
+  })
+
+  it('does not refresh the list of meals when the meal fails to save', async () => {
+    vi.mocked(createMeal).mockRejectedValueOnce(new ApiError(500, undefined))
+    const client = new QueryClient({
+      defaultOptions: { mutations: { retry: false } },
+    })
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const sharedWrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useCreateMeal(USER), {
+      wrapper: sharedWrapper,
+    })
+
+    await act(() =>
+      result.current
+        .mutateAsync({ sideDishes: [sideDish('Chicken')], meal })
+        .catch(() => undefined),
+    )
+
+    expect(invalidate).not.toHaveBeenCalled()
   })
 
   it('reuses side dishes already created when trying again', async () => {

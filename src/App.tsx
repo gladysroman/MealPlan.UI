@@ -5,7 +5,10 @@ import NotFoundPage from './pages/NotFoundPage'
 const App = () => {
   return (
     <Routes>
-      <Route path="/" element={<AppShell />} />
+      <Route element={<AppShell />}>
+        <Route index />
+        <Route path="meals/:mealId" />
+      </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
